@@ -106,3 +106,93 @@ L'ensemble des routes de l'API sont préfixées par /api via la propriété glob
 5. **Quels risques présente l'exposition directe des entités JPA ? Pourquoi Contrat.paiements utilise-t-il @JsonManagedReference alors que Agence.vehicules utilise @JsonIgnore ?**  
    * L'exposition directe lie l'API au schéma relationnel interne, expose des données confidentielles potentielles et peut déclencher des chargements paresseux involontaires (LazyInitializationException) ou des boucles infinies de sérialisation.
    * Contrat.paiements est une composition où l'on souhaite voir et créer les paiements imbriqués dans le contrat (@JsonManagedReference + @JsonBackReference). À l'inverse, une agence pouvant gérer des centaines de véhicules, inclure systématiquement toute la flotte dans le JSON de l'agence surchargerait inutilement le réseau ; on utilise donc @JsonIgnore sur Agence.vehicules.
+
+
+---
+
+## Section F. Architecture DTO & Découplage (Chapitre 10)
+
+Conformément aux exigences du Chapitre 10, **aucune entité JPA n'est désormais exposée ni reçue par les contrôleurs REST**. Tous les échanges reposent sur le pattern DTO (Data Transfer Object) via un "DTO Sandwich" garantissant un découplage total :
+
+```
+[Client / Postman / Swagger]
+        ↕ JSON
+[RestController] (Contrôleurs minces : validation syntaxique @Valid, aucun code métier)
+        ↕ DTO
+[Mapper Layer] (Conversion bi-directionnelle DTO ↔ Entité JPA)
+        ↕ Entité JPA
+[Service Layer] (Logique métier, transactions, règles de gestion)
+        ↕ Entité JPA
+[Spring Data JPA Repositories] ↔ [MySQL autoloc_db]
+```
+
+### DTOs implémentés dans `tn.esprit.autoloc.web.dto` :
+1. **`ClientDTO`** : `idClient`, `nom`, `prenom`, `email`, `telephone`, `cin`, `numeroPermis`.
+2. **`VehiculeDTO`** : `idVehicule`, `immatriculation`, `marque`, `modele`, `annee`, `prixParJour`, `statut`, `categorie`, `idAgence`, `equipementIds`.
+3. **`AgenceDTO`** : `idAgence`, `nom`, `adresse`, `ville`, `telephone`, `nombreVehicules`.
+4. **`ReservationRequestDTO`** : `dateDebut`, `dateFin`, `statut`, `idClient`, `idVehicule`.
+5. **`ReservationResponseDTO`** : `idReservation`, `dateDebut`, `dateFin`, `statut`, `clientId`, `clientNomComplet`, `vehiculeId`, `vehiculeLibelle`, `contratId`.
+6. **`ContratDTO`** : `idContrat`, `dateSignature`, `dateDebut`, `dateFin`, `montantTotal`, `valide`, `reservationId`, `paiements`.
+7. **`PaiementDTO`** : `idPaiement`, `montant`, `datePaiement`, `modePaiement`, `idContrat`.
+8. **`EquipementDTO`** : `idEquipement`, `nom`, `codeReference`, `coutJournalier`, `disponible`.
+9. **`MaintenanceDTO`** : `idMaintenance`, `dateMaintenance`, `description`, `cout`, `kilometrage`, `idVehicule`.
+10. **`EmployeDTO`** : `idEmploye`, `nom`, `prenom`, `poste`, `salaire`, `idAgence`.
+11. **`ReservationWithContratRequestDTO`** : DTO composite pour la création conjointe d'une réservation et de son contrat associé.
+
+---
+
+## Section G. Validation des Données et Gestion Centralisée des Erreurs
+
+### 1. Contrôles de saisie Bean Validation (`spring-boot-starter-validation`)
+Les annotations de validation ont été appliquées directement sur les champs des DTOs :
+- `@NotBlank(message = "...")` : sur les chaînes obligatoires non vides (nom, prénom, immatriculation, marque...).
+- `@Email(message = "...")` : sur les adresses email.
+- `@NotNull(message = "...")` : sur les champs et objets obligatoires.
+- `@DecimalMin(value = "0.01", message = "...")` : sur les montants et tarifs journaliers (stricte positivité).
+- `@Positive(message = "...")` : sur le kilométrage et années.
+- `@FutureOrPresent` / `@NotNull` : sur les dates de début, fin et maintenance.
+
+### 2. Gestionnaire Global d'Exceptions (`GlobalExceptionHandler`)
+Annoté avec `@RestControllerAdvice`, il intercepte et normalise toutes les erreurs de l'application :
+- **`MethodArgumentNotValidException` (400 Bad Request)** : extrait chaque champ fautif du `BindingResult` et produit un dictionnaire JSON précis `{ "champ": "message d'erreur" }`.
+- **`ResourceNotFoundException` (404 Not Found)** : renvoie `{ "timestamp": "...", "status": 404, "error": "Not Found", "message": "..." }`.
+- **`IllegalArgumentException` (400 Bad Request)** : renvoie `{ "timestamp": "...", "status": 400, "error": "Bad Request", "message": "..." }`.
+- **`ConflictException` (409 Conflict)** : renvoie `{ "timestamp": "...", "status": 409, "error": "Conflict", "message": "..." }`.
+- **`Exception` générique (500 Internal Server Error)** : capture les erreurs inattendues de façon sécurisée.
+
+---
+
+## Section H. Les 5 Services d'Affectation Métier
+
+| # | Signature exacte exigée | Endpoint REST | Méthode HTTP | Description & Règles métier |
+| :- | :--- | :--- | :--- | :--- |
+| **1** | `ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom)` | `/api/reservations/{idReservation}/clients?nom={nom}&prenom={prenom}` | `PUT` | Recherche le client par `(nom, prenom)` (insensible à la casse) et la réservation par son ID. Associe le client et sauvegarde. |
+| **2** | `VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement)` | `/api/vehicules/{idVehicule}/equipements/{idEquipement}` | `PUT` | Recherche le véhicule et l'équipement par leurs IDs. Associe l'équipement au véhicule et persiste la relation ManyToMany. |
+| **3** | `VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation)` | `/api/vehicules/maintenances?immatriculation={immat}&description={desc}` | `POST` | Recherche le véhicule par son immatriculation (insensible à la casse). Instancie une nouvelle `Maintenance` avec la description et l'associe au véhicule. |
+| **4** | `ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin)` | `/api/contrats/affecter-reservation?dateSignature={s}&dateDebut={d}&dateFin={f}` | `POST` | Recherche la première réservation avec `statut = CONFIRMEE` n'ayant pas encore de contrat (`contrat IS NULL`), instancie le `Contrat` avec les dates fournies, l'associe et le persiste. |
+| **5** | `ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO)` | `/api/reservations/avec-contrat` | `POST` | Opération transactionnelle atomique : crée la réservation liée au client et au véhicule, instancie et sauvegarde le contrat associé en synchronisant les deux côtés du lien OneToOne. |
+
+---
+
+## Section I. Guide d'Exécution et Tests
+
+### 1. Démarrer l'application
+- **Via IntelliJ IDEA** : Lancer la classe principale `tn.esprit.autoloc.AutoLocApplication`.
+- **Via Terminal / Maven** :
+  ```powershell
+  .\mvnw.cmd spring-boot:run
+  ```
+
+### 2. Accès Swagger UI (Documentation OpenAPI)
+- **URL Swagger UI** : [http://localhost:8081/api/swagger-ui/index.html](http://localhost:8081/api/swagger-ui/index.html)
+- **Contrat OpenAPI JSON** : [http://localhost:8081/api/v3/api-docs](http://localhost:8081/api/v3/api-docs)
+
+### 3. Exécution avec Postman
+- Importer le fichier `docs/AutoLoc.postman_collection.json` dans Postman.
+- La variable `baseUrl` est préconfigurée à `http://localhost:8081`.
+- Le dossier **"5 Services d'Affectation"** contient les 5 requêtes d'affectation avec tests de statut intégrés.
+- Le dossier **"Validation DTO & Exception Handler"** contient les tests négatifs (400 Bad Request avec vérification du dictionnaire d'erreurs).
+
+### 4. Exécution directe dans IntelliJ (HTTP Client / CoolRequest)
+- Ouvrir le fichier [docs/autoloc-tests.http](file:///c:/Java/AutoLoc-/docs/autoloc-tests.http).
+- Cliquer sur le triangle vert en regard de chaque requête ou utiliser le plugin **CoolRequest** pour exécuter les scénarios et afficher les réponses formatées.

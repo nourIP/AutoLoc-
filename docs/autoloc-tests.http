@@ -258,3 +258,119 @@ Content-Type: application/json
         client.global.set("clientId", response.body.idClient || response.body.id);
     });
 %}
+
+
+### -------------------------------------------------------------------
+### 6. LES 5 SERVICES D'AFFECTATION (EXIGENCE PROJET)
+### -------------------------------------------------------------------
+
+### 6.1 Service 1: affecterReservationAClient
+### ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom);
+PUT {{baseUrl}}/api/reservations/1/clients?nom=Ben%20Ali&prenom=Mohamed
+Accept: application/json
+
+> {%
+    client.test("Statut 200 OK ou 404 selon données", function() {
+        client.assert(response.status === 200 || response.status === 404);
+    });
+%}
+
+### 6.2 Service 2: affecterVehiculeAEquipement
+### VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement);
+PUT {{baseUrl}}/api/vehicules/1/equipements/1
+Accept: application/json
+
+> {%
+    client.test("Statut 200 OK ou 404 selon données", function() {
+        client.assert(response.status === 200 || response.status === 404);
+    });
+%}
+
+### 6.3 Service 3: affecterMaintenanceAvehicule
+### VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation);
+POST {{baseUrl}}/api/vehicules/maintenances?immatriculation=240-TUNIS-7890&description=Vidange%20moteur%20et%20changement%20filtres
+Accept: application/json
+
+> {%
+    client.test("Statut 200 OK ou 404 selon immatriculation", function() {
+        client.assert(response.status === 200 || response.status === 404);
+    });
+%}
+
+### 6.4 Service 4: affecterContratAReservation
+### ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin);
+POST {{baseUrl}}/api/contrats/affecter-reservation?dateSignature=2026-11-20&dateDebut=2026-12-01&dateFin=2026-12-05
+Accept: application/json
+
+> {%
+    client.test("Statut 200 OK ou 404 si aucune réservation CONFIRMEE sans contrat", function() {
+        client.assert(response.status === 200 || response.status === 404);
+    });
+%}
+
+### 6.5 Service 5: creerReservationEtContratAssocie
+### ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO);
+POST {{baseUrl}}/api/reservations/avec-contrat
+Content-Type: application/json
+Accept: application/json
+
+{
+  "dateDebut": "2026-12-01",
+  "dateFin": "2026-12-07",
+  "statut": "CONFIRMEE",
+  "idClient": 1,
+  "idVehicule": 1,
+  "contrat": {
+    "dateSignature": "2026-11-20",
+    "dateDebut": "2026-12-01",
+    "dateFin": "2026-12-07",
+    "montantTotal": 720.00,
+    "valide": true
+  }
+}
+
+> {%
+    client.test("Statut 201 Created ou 404 si client/véhicule inexistant", function() {
+        client.assert(response.status === 201 || response.status === 404);
+    });
+%}
+
+### -------------------------------------------------------------------
+### 7. TESTS VALIDATION DES DTO ET GLOBAL EXCEPTION HANDLER (400 Bad Request)
+### -------------------------------------------------------------------
+
+### 7.1 Client avec email invalide et nom vide (Validation DTO -> 400 Bad Request)
+POST {{baseUrl}}/api/clients
+Content-Type: application/json
+
+{
+  "nom": "",
+  "prenom": "Ali",
+  "email": "not-an-email",
+  "telephone": "+216"
+}
+
+> {%
+    client.test("Statut 400 Bad Request", function() {
+        client.assert(response.status === 400, "Validation des champs DTO doit retourner 400");
+        client.assert(response.body.nom !== undefined, "Erreur sur le champ nom attendue");
+        client.assert(response.body.email !== undefined, "Erreur sur le champ email attendue");
+    });
+%}
+
+### 7.2 Véhicule avec immatriculation vide et prix négatif
+POST {{baseUrl}}/api/vehicules
+Content-Type: application/json
+
+{
+  "immatriculation": "",
+  "marque": "Peugeot",
+  "modele": "208",
+  "prixParJour": -20.00
+}
+
+> {%
+    client.test("Statut 400 Bad Request", function() {
+        client.assert(response.status === 400);
+    });
+%}

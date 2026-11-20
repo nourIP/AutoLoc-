@@ -28,6 +28,14 @@ public class Contrat {
     @Column(nullable = false)
     private LocalDate dateSignature;
 
+    /** Date de début de la période de location couverte par le contrat. */
+    @Column
+    private LocalDate dateDebut;
+
+    /** Date de fin de la période de location couverte par le contrat. */
+    @Column
+    private LocalDate dateFin;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal montantTotal;
 

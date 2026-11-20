@@ -5,11 +5,12 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import tn.esprit.autoloc.domain.Client;
 import tn.esprit.autoloc.service.IClientService;
+import tn.esprit.autoloc.web.dto.ClientDTO;
 
 import java.util.List;
 
@@ -23,52 +24,55 @@ public class ClientController {
 
     @GetMapping
     @Operation(summary = "Lister tous les clients")
-    @ApiResponse(responseCode = "200", description = "Liste des clients récupérée")
-    public List<Client> findAll() {
+    @ApiResponse(responseCode = "200", description = "Liste récupérée avec succès")
+    public List<ClientDTO> findAll() {
         return clientService.findAll();
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Consulter un client")
+    @Operation(summary = "Obtenir un client par son identifiant")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Client trouvé"),
-            @ApiResponse(responseCode = "404", description = "Client introuvable")
+        @ApiResponse(responseCode = "200", description = "Client trouvé"),
+        @ApiResponse(responseCode = "404", description = "Client introuvable")
     })
-    public Client findById(@Parameter(description = "Identifiant du client") @PathVariable Long id) {
+    public ClientDTO findById(
+            @Parameter(description = "Identifiant du client") @PathVariable Long id) {
         return clientService.findById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Créer un client")
+    @Operation(summary = "Créer un nouveau client")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Client créé avec succès"),
-            @ApiResponse(responseCode = "400", description = "Données invalides (ex. nom ou email vide)")
+        @ApiResponse(responseCode = "201", description = "Client créé avec succès"),
+        @ApiResponse(responseCode = "400", description = "Données invalides (email, permis, etc.)")
     })
-    public Client create(@RequestBody Client client) {
-        return clientService.create(client);
+    public ClientDTO create(@Valid @RequestBody ClientDTO dto) {
+        return clientService.create(dto);
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modifier un client")
+    @Operation(summary = "Mettre à jour un client existant")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Client mis à jour"),
-            @ApiResponse(responseCode = "400", description = "Données invalides"),
-            @ApiResponse(responseCode = "404", description = "Client introuvable")
+        @ApiResponse(responseCode = "200", description = "Client mis à jour"),
+        @ApiResponse(responseCode = "400", description = "Données invalides"),
+        @ApiResponse(responseCode = "404", description = "Client introuvable")
     })
-    public Client update(@Parameter(description = "Identifiant du client") @PathVariable Long id,
-                         @RequestBody Client client) {
-        return clientService.update(id, client);
+    public ClientDTO update(
+            @Parameter(description = "Identifiant du client") @PathVariable Long id,
+            @Valid @RequestBody ClientDTO dto) {
+        return clientService.update(id, dto);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Supprimer un client")
     @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Client supprimé"),
-            @ApiResponse(responseCode = "404", description = "Client introuvable")
+        @ApiResponse(responseCode = "204", description = "Client supprimé"),
+        @ApiResponse(responseCode = "404", description = "Client introuvable")
     })
-    public void deleteById(@Parameter(description = "Identifiant du client") @PathVariable Long id) {
+    public void deleteById(
+            @Parameter(description = "Identifiant du client") @PathVariable Long id) {
         clientService.deleteById(id);
     }
 }

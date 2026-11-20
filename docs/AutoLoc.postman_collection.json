@@ -2098,6 +2098,289 @@
           ]
         }
       ]
+    },
+    {
+      "name": "5 Services d'Affectation",
+      "item": [
+        {
+          "name": "1. Affecter Réservation à Client",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/1/clients?nom=Ben Ali&prenom=Mohamed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "1",
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "nom",
+                  "value": "Ben Ali"
+                },
+                {
+                  "key": "prenom",
+                  "value": "Mohamed"
+                }
+              ]
+            },
+            "description": "Affecte une réservation existante à un client (ReservationResponseDTO affecterReservationAClient)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 ou 404\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Affecter Véhicule à Équipement",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicules/1/equipements/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "1",
+                "equipements",
+                "1"
+              ]
+            },
+            "description": "Associe un véhicule à un équipement (VehiculeDTO affecterVehiculeAEquipement)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 ou 404\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Affecter Maintenance à Véhicule",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicules/maintenances?immatriculation=240-TUNIS-7890&description=Vidange moteur et filtres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicules",
+                "maintenances"
+              ],
+              "query": [
+                {
+                  "key": "immatriculation",
+                  "value": "240-TUNIS-7890"
+                },
+                {
+                  "key": "description",
+                  "value": "Vidange moteur et filtres"
+                }
+              ]
+            },
+            "description": "Crée une maintenance et l'affecte au véhicule (VehiculeDTO affecterMaintenanceAvehicule)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 ou 404\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Affecter Contrat à Réservation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contrats/affecter-reservation?dateSignature=2026-11-20&dateDebut=2026-12-01&dateFin=2026-12-05",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contrats",
+                "affecter-reservation"
+              ],
+              "query": [
+                {
+                  "key": "dateSignature",
+                  "value": "2026-11-20"
+                },
+                {
+                  "key": "dateDebut",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "dateFin",
+                  "value": "2026-12-05"
+                }
+              ]
+            },
+            "description": "Affecte un contrat à la première réservation CONFIRMEE sans contrat (ContratDTO affecterContratAReservation)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200 ou 404\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Créer Réservation et Contrat Associé",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateDebut\": \"2026-12-01\",\n  \"dateFin\": \"2026-12-07\",\n  \"statut\": \"CONFIRMEE\",\n  \"idClient\": 1,\n  \"idVehicule\": 1,\n  \"contrat\": {\n    \"dateSignature\": \"2026-11-20\",\n    \"dateDebut\": \"2026-12-01\",\n    \"dateFin\": \"2026-12-07\",\n    \"montantTotal\": 720.0,\n    \"valide\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reservations/avec-contrat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservations",
+                "avec-contrat"
+              ]
+            },
+            "description": "Crée conjointement réservation et contrat (ReservationResponseDTO creerReservationEtContratAssocie)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201 ou 404\", () => pm.expect(pm.response.code).to.be.oneOf([201, 404]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation DTO & Exception Handler",
+      "item": [
+        {
+          "name": "Client invalide - Nom vide et email incorrect (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"prenom\": \"Ali\",\n  \"email\": \"not-an-email\",\n  \"telephone\": \"+216\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "clients"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Validation nom présent\", () => pm.expect(body.nom).to.not.be.undefined);",
+                  "pm.test(\"Validation email présent\", () => pm.expect(body.email).to.not.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Véhicule invalide - Prix négatif et immat vide (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"immatriculation\": \"\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"208\",\n  \"prixParJour\": -10.0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/vehicules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "vehicules"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
