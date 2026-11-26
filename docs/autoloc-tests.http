@@ -35,6 +35,8 @@ Content-Type: application/json
 
 {
   "dateSignature": "2026-11-02",
+  "dateDebut": "2026-11-02",
+  "dateFin": "2026-11-06",
   "montantTotal": 480.00,
   "valide": true
 }
@@ -54,6 +56,8 @@ Content-Type: application/json
   "id": 5,
   "idContrat": 5,
   "dateSignature": "2026-11-02",
+  "dateDebut": "2026-11-02",
+  "dateFin": "2026-11-06",
   "montantTotal": 480.00,
   "valide": true
 }
@@ -70,6 +74,8 @@ Content-Type: application/json
 
 {
   "dateSignature": "2026-11-02",
+  "dateDebut": "2026-11-02",
+  "dateFin": "2026-11-06",
   "montantTotal": 480.00,
   "valide": true,
   "paiements": [
@@ -109,6 +115,8 @@ Content-Type: application/json
 
 {
   "dateSignature": "2026-11-02",
+  "dateDebut": "2026-11-02",
+  "dateFin": "2026-11-06",
   "montantTotal": 520.00,
   "valide": true
 }
